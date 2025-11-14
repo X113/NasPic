@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] - NasPic</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Inter:wght@400;600;700&display=swap">
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/NasPic.styles.css" asp-append-version="true" />
+</head>
+<body>
+    <header class="shell-nav glass">
+        <div class="nav-brand">
+            <a asp-page="/Index">NasPic</a>
+            <span>Midnight Archive</span>
+        </div>
+        <nav class="nav-links">
+            <a href="#upload">Upload</a>
+            <a href="#recent">Recent</a>
+        </nav>
+    </header>
+    <main role="main">
+        @RenderBody()
+    </main>
+    <footer class="shell-footer">
+        <span>&copy; @DateTime.UtcNow.Year NasPic · 深海档案室</span>
+        <span>Powered by ASP.NET Core 8 + SQLite</span>
+    </footer>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

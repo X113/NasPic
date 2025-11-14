@@ -1,0 +1,166 @@
+@page
+@model IndexModel
+@using System.IO
+@using System.Collections.Generic
+@{
+    ViewData["Title"] = "Nas 深海图床";
+    var allowed = Model.CurrentSettings?.AllowedExtensions ?? new List<string>();
+    var maxMb = Model.CurrentSettings?.MaxFileSizeMb ?? 0;
+}
+
+<section class="hero">
+    <div class="hero-content">
+        <p class="eyebrow">NAS // NARWHAL ARCHIVE SYSTEM</p>
+        <h1>潜入「Nas」深海，安放每一枚灵感火花</h1>
+        <p class="lede">
+            “Nas”源于北方海兽——独角鲸的缩写，它在黑蓝洋流中守护记忆与灵感。
+            把图片、PDF、文档统统交给它，任它在冷光之下悉心归档。
+        </p>
+        <ul class="hero-meta">
+            <li>多格式上传：jpg / png / pdf / docx / pptx / zip ...</li>
+            <li>自动命名：Nas_时间戳_随机号，避免冲突</li>
+            <li>SQLite 快速记账，本地路径随配置自由切换</li>
+        </ul>
+    </div>
+    <div class="hero-visual">
+        <div class="orb orb-one"></div>
+        <div class="orb orb-two"></div>
+        <div class="orb orb-three"></div>
+        <svg class="nas-whale" viewBox="0 0 400 220" aria-hidden="true">
+            <defs>
+                <linearGradient id="narwhalGradient" gradientTransform="rotate(130)">
+                    <stop offset="0%" stop-color="#41c3ff" />
+                    <stop offset="100%" stop-color="#a26bff" />
+                </linearGradient>
+            </defs>
+            <path d="M20,140 Q80,40 200,60 Q360,70 360,130 Q280,210 140,190 Q60,200 20,140"
+                  fill="url(#narwhalGradient)" opacity="0.9" />
+            <circle cx="120" cy="110" r="12" fill="#0f172a" />
+            <path d="M350,110 L400,90" stroke="#a26bff" stroke-width="6" stroke-linecap="round" />
+            <path d="M60,150 Q120,210 200,210" stroke="#172742" stroke-width="10" stroke-linecap="round" fill="none" />
+        </svg>
+        <p class="hero-caption">NAS // MIDNIGHT ARCHIVE BEAST</p>
+    </div>
+</section>
+
+<section class="upload-section" id="upload">
+    <div class="upload-card glass">
+        <form method="post" enctype="multipart/form-data" class="upload-form">
+            <div class="dropzone" data-drop-zone>
+                <input class="file-input" type="file" id="files" name="Files" multiple />
+                <label for="files">
+                    <span class="headline">拖拽或点击，喂给 Nas</span>
+                    <span class="subline">支持多文件并行上传</span>
+                </label>
+                <p class="selected-files" data-selected>未选择文件</p>
+            </div>
+            <div class="form-footer">
+                <div class="limits">
+                    <span>单文件 ≤ @maxMb MB</span>
+                    <span>允许：@string.Join(" · ", allowed)</span>
+                </div>
+                <button type="submit" class="btn-primary">
+                    <span>发射到深海</span>
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12H20M14 6l6 6-6 6" /></svg>
+                </button>
+            </div>
+        </form>
+        @if (Model.UploadErrors.Any())
+        {
+            <div class="alert alert-danger">
+                <h3>上传提示</h3>
+                <ul>
+                    @foreach (var error in Model.UploadErrors)
+                    {
+                        <li>@error</li>
+                    }
+                </ul>
+            </div>
+        }
+        else if (Model.SuccessfulUploads > 0)
+        {
+            <div class="alert alert-success">
+                <strong>@Model.SuccessfulUploads</strong> 个文件已经被 Nas 收进仓库。
+            </div>
+        }
+        else
+        {
+            <p class="upload-hint">
+                Nas 会在保存时按 <code>Nas_yyyyMMdd_HHmmss_random</code> 自动重命名，并把记录写进 SQLite。
+            </p>
+        }
+    </div>
+</section>
+
+<section class="gallery" id="recent">
+    <div class="section-header">
+        <div>
+            <p class="eyebrow">RECENT DROPS</p>
+            <h2>最新档案</h2>
+        </div>
+        <p class="section-lede">Nas 会记录每一份档案的时间戳、类型与大小，方便二次引用。</p>
+    </div>
+    @if (!Model.RecentUploads.Any())
+    {
+        <div class="empty-state">
+            <p>海兽的肚子还是空的。投喂第一张图片吧！</p>
+        </div>
+    }
+    else
+    {
+        <div class="upload-grid">
+            @foreach (var upload in Model.RecentUploads)
+            {
+                var isImage = Model.LooksLikeImage(upload.StoredFileName);
+                <article class="upload-item @(isImage ? "is-image" : "is-doc")">
+                    <div class="media-frame">
+                        @if (isImage && !string.IsNullOrEmpty(upload.RelativeUrl))
+                        {
+                            <img src="@upload.RelativeUrl" alt="@upload.OriginalFileName" loading="lazy" />
+                        }
+                        else
+                        {
+                            <div class="doc-chip">
+                                <span class="ext">@System.IO.Path.GetExtension(upload.StoredFileName).Trim('.').ToUpperInvariant()</span>
+                                <svg viewBox="0 0 32 32" aria-hidden="true">
+                                    <path d="M8 2h12l6 6v22H8z" />
+                                    <path d="M20 2v8h6" />
+                                </svg>
+                            </div>
+                        }
+                    </div>
+                    <div class="upload-meta">
+                        <p class="name" title="@upload.OriginalFileName">@upload.OriginalFileName</p>
+                        <p class="details">
+                            <span>@FormatBytes(upload.FileSizeBytes)</span>
+                            <span>@upload.UploadedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</span>
+                        </p>
+                        <div class="actions">
+                            @if (!string.IsNullOrEmpty(upload.RelativeUrl))
+                            {
+                                <a class="pill" href="@upload.RelativeUrl" target="_blank" rel="noopener">预览</a>
+                            }
+                            <a class="pill outline" asp-page="./Index" asp-page-handler="Download" asp-route-id="@upload.Id">下载</a>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+@functions {
+    string FormatBytes(long bytes)
+    {
+        string[] suffixes = ["B", "KB", "MB", "GB", "TB"];
+        double size = bytes;
+        var order = 0;
+        while (size >= 1024 && order < suffixes.Length - 1)
+        {
+            order++;
+            size /= 1024;
+        }
+
+        return $"{size:0.##} {suffixes[order]}";
+    }
+}
